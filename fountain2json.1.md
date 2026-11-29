@@ -1,6 +1,11 @@
-%fountain2json(1) user manual | version 1.0.4 7bcfa88
-% R. S. Doiel
-% 2026-11-18
+---
+title: fountain2json
+section: 1
+header: user manual
+footer: version 1.0.5 cc3550b
+date: 2026-11-28
+author: R. S. Doiel
+---
 
 # NAME
 

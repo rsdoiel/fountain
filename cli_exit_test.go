@@ -100,13 +100,13 @@ func TestOutputFileHoldsTheResult(t *testing.T) {
 }
 
 /** TestStandardOptions checks -h, -l and -v in both spellings, before any file
- * is opened, and that the help page is the man page structure.
+ * is opened, and that the help page is the man page structure with YAML front matter.
  */
 func TestStandardOptions(t *testing.T) {
 	for _, name := range programNames {
 		for _, o := range []string{"-h", "-help", "--help"} {
 			out, errOut, code := run(t, t.TempDir(), name, "", o, "-i", "no-such-file")
-			if code != 0 || errOut != "" || !strings.HasPrefix(out, "%"+name+"(1) user manual | version ") || !strings.Contains(out, "# EXIT STATUS") {
+			if code != 0 || errOut != "" || !strings.HasPrefix(out, "---\ntitle: "+name+"\nsection: 1\n") || !strings.Contains(out, "\nfooter: version ") || !strings.Contains(out, "# EXIT STATUS") {
 				t.Errorf("%s %s: exit %d, stderr %q, help starts %.50q", name, o, code, errOut, out)
 			}
 		}

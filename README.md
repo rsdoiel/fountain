@@ -50,7 +50,7 @@ go get github.com/rsdoiel/fountain
 
 ## Build and test
 
-You need Go 1.27.3 or later. Pandoc and GNU Make are only needed for the man pages and the website, and `cmt` (CMTools) only to regenerate `version.go`, `about.md` and `CITATION.cff` from `codemeta.json`.
+You need Go 1.27.4 or later. Pandoc and GNU Make are only needed for the man pages and the website, and `cmt` (CMTools) only to regenerate `version.go`, `about.md` and `CITATION.cff` from `codemeta.json`.
 
 ```shell
 make          # build the programs into bin/ and the man pages into man/
@@ -66,7 +66,7 @@ make check    # gofmt -l and go vet; rewrites nothing
 
 ## Known limitations
 
-The parser is line based. The open items are in [TODO.md](TODO.md): a character line such as `DOG` in sample-05 is read as dialogue, and parentheticals scattered through dialogue in sample-07 can turn dialogue into Action. A boneyard is written into HTML output as a `boneyard` element rather than hidden.
+The parser is line based. The open items are in [TODO.md](https://github.com/rsdoiel/fountain/blob/main/TODO.md): a character line such as `DOG` in sample-05 is read as dialogue, and parentheticals scattered through dialogue in sample-07 can turn dialogue into Action. A boneyard is written into HTML output as a `boneyard` element rather than hidden.
 
 ## Related
 

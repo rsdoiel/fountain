@@ -20,8 +20,29 @@
 <h1 id="changes">Changes</h1>
 <p>Reconstructed for v1.0.1 through v1.0.3 from the tags and the git
 history; maintained going forward.</p>
-<h2 id="v1.0.4-2026-11-18">v1.0.4 — 2026-11-18</h2>
+<h2 id="v1.0.5-2026-11-28">v1.0.5 — 2026-11-28</h2>
 <h3 id="changed">Changed</h3>
+<ul>
+<li>Go 1.27.4 is the minimum version (was 1.27.3): the release is built
+with 1.27.4, and <code>check-go-version</code> requires the minimum to
+be the highest Go the release is built with.</li>
+<li><code>release.bash</code> and <code>release.ps1</code> resume an
+interrupted draft release (workspace DR-0013, proposed): run the script
+again and it uploads only the files the draft does not already hold,
+replacing one whose SHA-256 differs. A published release, or a draft for
+another commit, still stops it. <code>release.ps1</code> also takes the
+DR-0012 flow. <code>release_test.go</code> drives
+<code>release.bash</code> with a stand-in <code>gh</code>.
+<code>release.ps1</code> has not been run: there is no PowerShell on
+harvey.</li>
+<li><code>TODO.md</code> records four parser bugs found through osf’s
+<code>txt2osf</code>: transitions read as Action,
+<code>INT</code>/<code>EXT</code> prefixes matching ordinary words,
+<code>..</code> read as a forced scene heading, and forcing markers and
+title page whitespace left in the values. None is fixed yet.</li>
+</ul>
+<h2 id="v1.0.4-2026-11-18">v1.0.4 — 2026-11-18</h2>
+<h3 id="changed-1">Changed</h3>
 <ul>
 <li><strong>The licence is the GNU Affero General Public License,
 version 3 or (at your option) any later version, throughout.</strong>

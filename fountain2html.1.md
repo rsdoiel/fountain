@@ -1,6 +1,6 @@
-%fountain2html(1) user manual | version 1.0.4 7bcfa88
+%fountain2html(1) user manual | version 1.0.5 cc3550b
 % R. S. Doiel
-% 2026-11-18
+% 2026-11-28
 
 # NAME
 

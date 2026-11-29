@@ -2,6 +2,19 @@
 
 Reconstructed for v1.0.1 through v1.0.3 from the tags and the git history; maintained going forward.
 
+## v1.0.5 — 2026-11-28
+
+### Changed
+
+- Go 1.27.4 is the minimum version (was 1.27.3): the release is built with 1.27.4, and `check-go-version` requires the minimum to be the highest Go the release is built with.
+- `release.bash` and `release.ps1` resume an interrupted draft release (workspace DR-0013, proposed): run the script again and it
+  uploads only the files the draft does not already hold, replacing one whose SHA-256 differs. A published release, or a draft
+  for another commit, still stops it. `release.ps1` also takes the DR-0012 flow. `release_test.go` drives `release.bash` with a
+  stand-in `gh`. `release.ps1` has not been run: there is no PowerShell on harvey.
+- `TODO.md` records four parser bugs found through osf's `txt2osf`: transitions read as Action, `INT`/`EXT` prefixes matching
+  ordinary words, `..` read as a forced scene heading, and forcing markers and title page whitespace left in the values.
+  None is fixed yet.
+
 ## v1.0.4 — 2026-11-18
 
 ### Changed

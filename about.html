@@ -18,25 +18,16 @@
 </nav>
 <section id="main-content">
 <h1 id="about-this-software">About this software</h1>
-<h2 id="fountain-1.0.4">fountain 1.0.4</h2>
-<p>Licence: the GNU Affero General Public License, version 3 or (at your
-option) any later version, throughout. LICENSE and codemeta.json have
-said so since v1.0.2, but the source file headers still carried the BSD
-2-Clause text of v1.0.1 and earlier; they now carry the AGPL notice, and
-v1.0.1 and earlier stay available under BSD 2-Clause. The three programs
-follow the workspace command line conventions. Exit codes follow DR-0003
-(2 bad command line, 65 not a Fountain document, 66 missing input, 73
-output cannot be created, 74 I/O failure, 77 permission); errors are one
-line on standard error prefixed with the program name, and -quiet drops
-the message but not the code. -h, -l and -v join -help, -license and
--version, with -input, -output and -nl as long spellings; the input and
-output may be given as the first and second argument; help answers
-before any file is opened. Help text is Markdown in the man page
-structure with an EXIT STATUS section, kept in internal/cli/helptext.go.
-Fixed: fountain2html -o created an empty file and wrote the HTML to
-standard output. The parser is unchanged. Go 1.27.3 is the minimum
-version, and the build and release tooling follows the workspace
-standard (a release is built from a clean, pushed commit).</p>
+<h2 id="fountain-1.0.5">fountain 1.0.5</h2>
+<p>A maintenance release; the package API and the programs are
+unchanged. Go 1.27.4 is the minimum version. release.bash and
+release.ps1 resume an interrupted draft release (workspace DR-0013): run
+the script again and it uploads only the files the draft does not
+already hold. CHANGES.html is the rendered changelog. TODO.md records
+four parser bugs found through osf’s txt2osf (transitions read as
+Action, INT/EXT prefix matching ordinary words, a leading .. read as a
+forced scene heading, forcing markers and title page whitespace left in
+values); none is fixed in this release.</p>
 <h2 id="authors">Authors</h2>
 <ul>
 <li><a href="https://orcid.org/0000-0003-0900-6903">R. S. Doiel</a></li>
@@ -57,11 +48,11 @@ Tracker</a></li>
 </ul>
 <h2 id="programming-languages">Programming languages</h2>
 <ul>
-<li>Go &gt;= 1.27.3</li>
+<li>Go &gt;= 1.27.4</li>
 </ul>
 <h2 id="software-requirements">Software Requirements</h2>
 <ul>
-<li>Go &gt;= 1.27.3</li>
+<li>Go &gt;= 1.27.4</li>
 </ul>
 <h2 id="software-suggestions">Software Suggestions</h2>
 <ul>

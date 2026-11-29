@@ -32,7 +32,7 @@ Installing from source
 
 ### Required software
 
-- Go >= 1.27.3
+- Go >= 1.27.4
 
 ### Steps
 

@@ -3,6 +3,7 @@
 <head>
     <title>fountain</title>
     <link rel="stylesheet" href="/css/site.css">
+    <link rel="alternate" type="text/markdown" href="CHANGES.md">
 </head>
 <body>
 <a href="#main-content" class="visually-hidden">skip to main content</a>
@@ -10,6 +11,7 @@
 <ul>
     <li><a href="index.html">Home</a></li>
     <li><a href="LICENSE">LICENSE</a></li>
+    <li><a href="CHANGES.html">Changes</a></li>
     <li><a href="INSTALL.html">INSTALL</a></li>
     <li><a href="user-manual.html">User Manual</a></li>
     <li><a href="about.html">About</a></li>
@@ -20,6 +22,29 @@
 <h1 id="changes">Changes</h1>
 <p>Reconstructed for v1.0.1 through v1.0.3 from the tags and the git
 history; maintained going forward.</p>
+<h2 id="unreleased">Unreleased</h2>
+<ul>
+<li><strong>The documentation website is published for the Markdown
+web</strong>, as opml, cmarkfind and cmarkbrowser are.
+<code>website.mak</code> lists the pages by name
+(<code>PAGE_ORDER</code>) and builds an HTML page beside each Markdown
+page with a
+<code>&lt;link rel="alternate" type="text/markdown"&gt;</code> to its
+Markdown, <code>index.md</code> (a copy of <code>README.md</code>, the
+page a BonBon browser asks for) and <code>/.well-known/toc.opml</code>,
+written by the new <code>toc.bash</code>; <code>.nojekyll</code> keeps
+GitHub Pages from hiding it. The manual pages and the install notes
+start with YAML front matter so each has a distinct title in the table
+of contents, and the help text of the three programs starts with the
+same YAML (it started with a pandoc <code>%</code> title block that a
+CommonMark reader shows as text); <code>-help</code> output changes
+accordingly. <code>links-to-html.lua</code> rewrites only links to the
+site’s own pages. Links inside the Markdown pages are <code>.md</code>
+links (<code>user-manual.md</code> linked to <code>index.html</code>;
+<code>testdata.md</code> linked to <code>fountain.io</code> as a
+relative path; <code>README.md</code> linked to the unpublished
+<code>TODO.md</code>). <code>site_test.go</code> keeps it so.</li>
+</ul>
 <h2 id="v1.0.5-2026-11-28">v1.0.5 — 2026-11-28</h2>
 <h3 id="changed">Changed</h3>
 <ul>
@@ -110,7 +135,7 @@ text between the delimiters.</li>
 </ul>
 </section>
 <footer>
-<p>fountain</p>
+<p>fountain. This page is also published as <a href="CHANGES.md">Markdown</a>.</p>
 </footer>
 </body>
 </html>

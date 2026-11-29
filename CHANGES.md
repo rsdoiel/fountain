@@ -2,6 +2,18 @@
 
 Reconstructed for v1.0.1 through v1.0.3 from the tags and the git history; maintained going forward.
 
+## Unreleased
+
+- **The documentation website is published for the Markdown web**, as opml, cmarkfind and cmarkbrowser are. `website.mak` lists the
+  pages by name (`PAGE_ORDER`) and builds an HTML page beside each Markdown page with a `<link rel="alternate"
+  type="text/markdown">` to its Markdown, `index.md` (a copy of `README.md`, the page a BonBon browser asks for) and
+  `/.well-known/toc.opml`, written by the new `toc.bash`; `.nojekyll` keeps GitHub Pages from hiding it. The manual pages and
+  the install notes start with YAML front matter so each has a distinct title in the table of contents, and the help text of
+  the three programs starts with the same YAML (it started with a pandoc `%` title block that a CommonMark reader shows as
+  text); `-help` output changes accordingly. `links-to-html.lua` rewrites only links to the site's own pages. Links inside the
+  Markdown pages are `.md` links (`user-manual.md` linked to `index.html`; `testdata.md` linked to `fountain.io` as a relative
+  path; `README.md` linked to the unpublished `TODO.md`). `site_test.go` keeps it so.
+
 ## v1.0.5 — 2026-11-28
 
 ### Changed

@@ -7,9 +7,14 @@ package cli
  * Example:
  *   fmt.Println(fountain.FmtHelp(cli.Fountain2htmlHelpText, "fountain2html", fountain.Version, fountain.ReleaseDate, fountain.ReleaseHash))
  */
-const Fountain2htmlHelpText = `%{app_name}(1) user manual | version {version} {release_hash}
-% R. S. Doiel
-% {release_date}
+const Fountain2htmlHelpText = `---
+title: {app_name}
+section: 1
+header: user manual
+footer: version {version} {release_hash}
+date: {release_date}
+author: R. S. Doiel
+---
 
 # NAME
 
@@ -104,9 +109,14 @@ Or alternatively
  * Example:
  *   fmt.Println(fountain.FmtHelp(cli.Fountain2jsonHelpText, "fountain2json", fountain.Version, fountain.ReleaseDate, fountain.ReleaseHash))
  */
-const Fountain2jsonHelpText = `%{app_name}(1) user manual | version {version} {release_hash}
-% R. S. Doiel
-% {release_date}
+const Fountain2jsonHelpText = `---
+title: {app_name}
+section: 1
+header: user manual
+footer: version {version} {release_hash}
+date: {release_date}
+author: R. S. Doiel
+---
 
 # NAME
 
@@ -197,9 +207,14 @@ Or alternatively
  * Example:
  *   fmt.Println(fountain.FmtHelp(cli.FountainfmtHelpText, "fountainfmt", fountain.Version, fountain.ReleaseDate, fountain.ReleaseHash))
  */
-const FountainfmtHelpText = `%{app_name}(1) user manual | version {version} {release_hash}
-% R. S. Doiel
-% {release_date}
+const FountainfmtHelpText = `---
+title: {app_name}
+section: 1
+header: user manual
+footer: version {version} {release_hash}
+date: {release_date}
+author: R. S. Doiel
+---
 
 # NAME
 

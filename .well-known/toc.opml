@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+	<head>
+		<title>fountain</title>
+		<dateModified>Sat, 28 Nov 2026 16:40:23 -0800</dateModified>
+	</head>
+	<body>
+		<outline text="Pages">
+			<outline text="fountain" url="https://rsdoiel.github.io/fountain/index.md"></outline>
+			<outline text="fountain user manual" url="https://rsdoiel.github.io/fountain/user-manual.md"></outline>
+			<outline text="fountain2html(1)" url="https://rsdoiel.github.io/fountain/fountain2html.1.md"></outline>
+			<outline text="fountain2json(1)" url="https://rsdoiel.github.io/fountain/fountain2json.1.md"></outline>
+			<outline text="fountainfmt(1)" url="https://rsdoiel.github.io/fountain/fountainfmt.1.md"></outline>
+			<outline text="About the test data" url="https://rsdoiel.github.io/fountain/testdata.md"></outline>
+			<outline text="Installation for development of fountain" url="https://rsdoiel.github.io/fountain/INSTALL.md"></outline>
+			<outline text="Installing an unsigned executable on macOS" url="https://rsdoiel.github.io/fountain/INSTALL_NOTES_macOS.md"></outline>
+			<outline text="Installing an unsigned executable on Windows" url="https://rsdoiel.github.io/fountain/INSTALL_NOTES_Windows.md"></outline>
+			<outline text="Changes" url="https://rsdoiel.github.io/fountain/CHANGES.md"></outline>
+			<outline text="About fountain" url="https://rsdoiel.github.io/fountain/about.md"></outline>
+		</outline>
+	</body>
+</opml>

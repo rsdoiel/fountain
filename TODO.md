@@ -62,3 +62,37 @@ To match the workspace standard (knowledge and opml are the models; Go 1.27.3 ac
 - [x] release.ps1: take knowledge's (existing-draft check, checksums).
 - [x] Port workspace DR-0012 (2026-11-18): `check-committed`, `release` without `generate`, `release.bash` with `--dry-run` that commits and pushes nothing, `makefile_test.go`.
 - [x] CLI to the workspace practice (2026-11-18): `internal/cli` behind 12-line mains, `helptext.go` with the man page structure and EXIT STATUS, DR-0003 exit codes, `-h/-l/-v`, `cli_exit_test.go`. Fixed `fountain2html -o` writing to standard output. Not done: a `--json` error mode (DR-0011); fountain2json's output is JSON but it has no JSON error mode, as with opml2json.
+
+## GitHub
+
+- [ ] issue #2 Transitions are read as Action; "> text <" is read as a Transition
+          ### What happens
+
+      `Parse` almost never returns a Transition. `CUT TO:`, `DISSOLVE TO:` and `MATCH CUT TO:` between blank lines come out as Action. So does a forced `> CUT TO:` when the line is not all upper case. A centered `> THE END <` comes out as a Transition.
+
+      This is the item already in TODO.md ("Transitions are almost never recognised"). I'm filing it because it shows up through scripttool. A 94-page Fade In 5.0.15 script has 139 transitions, and `fadein2fdx` turns every one of them into an Action paragraph. osf writes them as `CUT TO:` lines, and `fountain.Parse` reads those lines as Action.
+
+          ### Cause
+
+      TODO.md has it right: in `getLineType`, `isAction` runs before `isTransition`, and `isAction` is true for any line that is not a heading, character, dialogue or parenthetical. `isCenterAlignment` is last in the switch, so `> text <` reaches `isTransition` first (or is read as a Character).
+
+          ### Reproduce
+
+      ```
+      INT. A - DAY
+
+      Hello there.
+
+      CUT TO:
+
+      EXT. B - DAY
+      ```
+
+      `CUT TO:` is `ActionType`.
+
+          ### Expected (https://fountain.io/syntax#transition)
+
+          - An upper-case line ending in `TO:`, with an empty line before and after it, is a Transition.
+          - A line starting with `>` is a Transition, unless it also ends with `<`, which makes it centered text.
+
+      A fix follows as a PR.

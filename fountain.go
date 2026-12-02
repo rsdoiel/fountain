@@ -690,6 +690,30 @@ func isTransition(line string, prevType int) bool {
 	return false
 }
 
+// isForcedTransition is true for a line forced into a Transition with a
+// leading ">". A line that also ends in "<" is centered text, not a
+// Transition (https://fountain.io/syntax#transition, #centered-text).
+func isForcedTransition(line string) bool {
+	s := strings.TrimSpace(line)
+	return strings.HasPrefix(s, ">") && !strings.HasSuffix(s, "<")
+}
+
+// isTransitionLine follows https://fountain.io/syntax#transition: a line
+// forced with ">", or an upper case line ending in "TO:" that follows an
+// empty line. The other half of the rule, an empty line after it, needs
+// the next line, so Parse checks it once the elements are known. A line
+// forced into Action ("!") or Character ("@") is not a Transition.
+func isTransitionLine(line string, prevType int) bool {
+	if isForcedTransition(line) {
+		return true
+	}
+	s := strings.TrimSpace(line)
+	if s == "" || prevType != EmptyType || strings.HasPrefix(s, "!") || strings.HasPrefix(s, "@") {
+		return false
+	}
+	return s == strings.ToUpper(s) && strings.HasSuffix(s, "TO:")
+}
+
 // isLyric evaluates a line to see if it is a lyric.
 func isLyric(line string, prevType int) bool {
 	line = strings.TrimSpace(line)
@@ -803,6 +827,13 @@ func getLineType(line string, prevType int) int {
 		return LyricType
 	case isSceneHeading(line, prevType):
 		return SceneHeadingType
+	// Transitions and centered text are tested before Action: isAction
+	// accepts any line that is not a heading, character, dialogue or
+	// parenthetical, so the cases after it see almost nothing.
+	case isTransitionLine(line, prevType):
+		return TransitionType
+	case isCenterAlignment(line, prevType):
+		return CenterAlignment
 	case isAction(line, prevType):
 		return ActionType
 	case isTransition(line, prevType):
@@ -917,6 +948,28 @@ func Parse(src []byte) (*Fountain, error) {
 	}
 	if err := scanner.Err(); err != nil {
 		return document, err
+	}
+	// A Transition that is not forced must be followed by an empty line
+	// (or end the script). One that is not is Action, joined to the
+	// Action that follows it, as it was read before transitions were
+	// recognised.
+	if len(document.Elements) > 1 {
+		kept := make([]*Element, 0, len(document.Elements))
+		for i := 0; i < len(document.Elements); i++ {
+			elem := document.Elements[i]
+			if elem.Type == TransitionType && !isForcedTransition(elem.Content) &&
+				i+1 < len(document.Elements) && document.Elements[i+1].Type != EmptyType {
+				next := document.Elements[i+1]
+				if next.Type == ActionType {
+					next.Content = elem.Content + "\n" + next.Content
+					continue
+				}
+				elem.Type = ActionType
+				elem.Name = typeName(ActionType)
+			}
+			kept = append(kept, elem)
+		}
+		document.Elements = kept
 	}
 	// NOTE: Character name lines required look ahead.
 	// I need to cleanup miss identified Character elements by

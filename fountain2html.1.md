@@ -2,8 +2,8 @@
 title: fountain2html
 section: 1
 header: user manual
-footer: version 1.0.5 cc3550b
-date: 2026-11-28
+footer: version 1.0.6 4c7d1ba
+date: 2026-12-23
 author: R. S. Doiel
 ---
 
@@ -56,6 +56,12 @@ fountain2html reads a Fountain document and writes it as HTML, a fragment suitab
 
 -css FILENAME
 : include a custom CSS file (default fountain.css)
+
+-dump-css
+: write the built in CSS, to copy and edit, then exit
+
+-boneyard
+: include boneyard text (/* ... */), which is left out by default
 
 The input and output may also be given as the first and second argument.
 

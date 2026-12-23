@@ -55,6 +55,12 @@ the <code>SceneNumber</code>.</p>
 written between hashes, <code>INT. KITCHEN - DAY #12A#</code>, has
 <code>SceneNumber</code> “12A”. <code>Content</code> keeps the heading
 as written.</li>
+<li><strong>Forcing markers.</strong> <code>Content</code> keeps the
+<code>!</code>, <code>@</code>, <code>~</code>, <code>.</code>,
+<code>&gt;</code> and <code>&lt;</code> a writer used;
+<code>PlainContent</code> returns the text without them, and
+<code>IsSceneHeading</code> says whether a line needs the forcing
+<code>.</code>.</li>
 <li><strong>Boneyards.</strong> Cut material between <code>/*</code> and
 <code>*/</code>, on one line or across several, is one
 <code>BoneyardType</code> element. <code>BoneyardText</code> returns the
@@ -62,8 +68,9 @@ text between the delimiters.</li>
 <li><strong>Output options.</strong> The package variables
 <code>MaxWidth</code>, <code>AsHTMLPage</code>, <code>InlineCSS</code>,
 <code>LinkCSS</code>, <code>CSS</code>, <code>ShowSection</code>,
-<code>ShowSynopsis</code> and <code>ShowNotes</code> control
-<code>String</code> and <code>ToHTML</code>.</li>
+<code>ShowSynopsis</code>, <code>ShowNotes</code> and
+<code>ShowBoneyard</code> control <code>String</code> and
+<code>ToHTML</code>.</li>
 </ul>
 <p>The runnable example in <code>example_test.go</code> is the one above
 in miniature, and is checked by <code>go test</code>.</p>
@@ -90,7 +97,7 @@ href="https://github.com/rsdoiel/fountain/releases">GitHub</a>, or see
 source. To use the package in a Go program:</p>
 <pre class="shell"><code>go get github.com/rsdoiel/fountain</code></pre>
 <h2 id="build-and-test">Build and test</h2>
-<p>You need Go 1.27.4 or later. Pandoc and GNU Make are only needed for
+<p>You need Go 1.27.5 or later. Pandoc and GNU Make are only needed for
 the man pages and the website, and <code>cmt</code> (CMTools) only to
 regenerate <code>version.go</code>, <code>about.md</code> and
 <code>CITATION.cff</code> from <code>codemeta.json</code>.</p>
@@ -104,6 +111,13 @@ href="testdata.html">testdata.md</a>. <code>make generate</code> runs
 from a committed, pushed tree (it does not run <code>generate</code>),
 and <code>release.bash</code> then drafts the GitHub release.</p>
 <h2 id="release-notes">Release notes</h2>
+<p><strong>1.0.6.</strong> The title page, transitions, scene headings
+and speeches are read as <a
+href="https://fountain.io/syntax">Fountain</a> describes them, so some
+scripts parse differently than before: a heading that does not open with
+INT, EXT, EST or I/E needs a leading <code>.</code>. HTML output hides
+boneyard text. See <a href="CHANGES.html">CHANGES.md</a>. Go 1.27.5 or
+later is required.</p>
 <p><strong>1.0.3.</strong> Boneyards are parsed as
 <code>BoneyardType</code> elements. A one-line boneyard used to read as
 Action, and the lines of a multi-line one as Character, Dialogue and
@@ -116,11 +130,7 @@ reads Fountain scenes and keeps story metadata in one-line
 boneyards.</p>
 <h2 id="known-limitations">Known limitations</h2>
 <p>The parser is line based. The open items are in <a
-href="https://github.com/rsdoiel/fountain/blob/main/TODO.md">TODO.md</a>:
-a character line such as <code>DOG</code> in sample-05 is read as
-dialogue, and parentheticals scattered through dialogue in sample-07 can
-turn dialogue into Action. A boneyard is written into HTML output as a
-<code>boneyard</code> element rather than hidden.</p>
+href="https://github.com/rsdoiel/fountain/blob/main/TODO.md">TODO.md</a>.</p>
 <h2 id="related">Related</h2>
 <ul>
 <li><a href="https://github.com/rsdoiel/fdx">fdx</a>, <a

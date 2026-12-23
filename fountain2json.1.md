@@ -2,8 +2,8 @@
 title: fountain2json
 section: 1
 header: user manual
-footer: version 1.0.5 cc3550b
-date: 2026-11-28
+footer: version 1.0.6 4c7d1ba
+date: 2026-12-23
 author: R. S. Doiel
 ---
 

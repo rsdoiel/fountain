@@ -25,20 +25,26 @@ import (
  */
 func Fountain2html(appName string, args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	var o options
-	var page, inlineCSS, linkCSS bool
+	var page, inlineCSS, linkCSS, dumpCSS, boneyard bool
 	var css string
 	fset := newFlagSet(appName, &o)
 	fset.BoolVar(&page, "page", false, "output an HTML page, not a fragment")
 	fset.BoolVar(&inlineCSS, "inline-css", false, "add inline CSS")
 	fset.BoolVar(&linkCSS, "link-css", false, "add a link to CSS")
 	fset.StringVar(&css, "css", "fountain.css", "include a custom CSS file")
+	fset.BoolVar(&dumpCSS, "dump-css", false, "write the built in CSS and exit")
+	fset.BoolVar(&boneyard, "boneyard", false, "include boneyard text in output")
 	if code, done := start(appName, Fountain2htmlHelpText, fset, &o, args, stdout, stderr); done {
 		return code
+	}
+	if dumpCSS {
+		return write(appName, &o, []byte(fountain.SourceCSS), stdout, stderr)
 	}
 	doc, code := parse(appName, &o, stdin, stderr)
 	if code != ExitOK {
 		return code
 	}
+	fountain.ShowBoneyard = boneyard
 	fountain.AsHTMLPage = page
 	fountain.MaxWidth = o.width
 	fountain.InlineCSS = inlineCSS

@@ -24,8 +24,9 @@ data, _ := doc.ToJSON()                    // or doc.ToYAML()
 A `Fountain` has a `TitlePage` and `Elements`; each `Element` has a `Type` (`SceneHeadingType`, `ActionType`, `CharacterType`, `DialogueType`, `ParentheticalType`, `TransitionType`, `NoteType`, `BoneyardType`, `SectionType`, `SynopsisType` and the rest), a `Name`, its `Content`, and, on a scene heading, the `SceneNumber`.
 
 - **Scene numbers.** A heading that ends in a number written between hashes, `INT. KITCHEN - DAY #12A#`, has `SceneNumber` "12A". `Content` keeps the heading as written.
+- **Forcing markers.** `Content` keeps the `!`, `@`, `~`, `.`, `>` and `<` a writer used; `PlainContent` returns the text without them, and `IsSceneHeading` says whether a line needs the forcing `.`.
 - **Boneyards.** Cut material between `/*` and `*/`, on one line or across several, is one `BoneyardType` element. `BoneyardText` returns the text between the delimiters.
-- **Output options.** The package variables `MaxWidth`, `AsHTMLPage`, `InlineCSS`, `LinkCSS`, `CSS`, `ShowSection`, `ShowSynopsis` and `ShowNotes` control `String` and `ToHTML`.
+- **Output options.** The package variables `MaxWidth`, `AsHTMLPage`, `InlineCSS`, `LinkCSS`, `CSS`, `ShowSection`, `ShowSynopsis`, `ShowNotes` and `ShowBoneyard` control `String` and `ToHTML`.
 
 The runnable example in `example_test.go` is the one above in miniature, and is checked by `go test`.
 
@@ -50,7 +51,7 @@ go get github.com/rsdoiel/fountain
 
 ## Build and test
 
-You need Go 1.27.4 or later. Pandoc and GNU Make are only needed for the man pages and the website, and `cmt` (CMTools) only to regenerate `version.go`, `about.md` and `CITATION.cff` from `codemeta.json`.
+You need Go 1.27.5 or later. Pandoc and GNU Make are only needed for the man pages and the website, and `cmt` (CMTools) only to regenerate `version.go`, `about.md` and `CITATION.cff` from `codemeta.json`.
 
 ```shell
 make          # build the programs into bin/ and the man pages into man/
@@ -62,11 +63,13 @@ make check    # gofmt -l and go vet; rewrites nothing
 
 ## Release notes
 
+**1.0.6.** The title page, transitions, scene headings and speeches are read as [Fountain](https://fountain.io/syntax) describes them, so some scripts parse differently than before: a heading that does not open with INT, EXT, EST or I/E needs a leading `.`. HTML output hides boneyard text. See [CHANGES.md](CHANGES.md). Go 1.27.5 or later is required.
+
 **1.0.3.** Boneyards are parsed as `BoneyardType` elements. A one-line boneyard used to read as Action, and the lines of a multi-line one as Character, Dialogue and Action. Scene headings carry their number in `Element.SceneNumber`, the JSON output has `scene_number`, and `BoneyardText` is new. Go 1.26.4 or later is required. These were added for the [knowledge](https://github.com/rsdoiel/knowledge) module, which reads Fountain scenes and keeps story metadata in one-line boneyards.
 
 ## Known limitations
 
-The parser is line based. The open items are in [TODO.md](https://github.com/rsdoiel/fountain/blob/main/TODO.md): a character line such as `DOG` in sample-05 is read as dialogue, and parentheticals scattered through dialogue in sample-07 can turn dialogue into Action. A boneyard is written into HTML output as a `boneyard` element rather than hidden.
+The parser is line based. The open items are in [TODO.md](https://github.com/rsdoiel/fountain/blob/main/TODO.md).
 
 ## Related
 

@@ -1,12 +1,12 @@
 #!/usr/bin/env pwsh
-# generated with CMTools 1.0.5 cc3550b
+# generated with CMTools 1.0.6 4c7d1ba
 
 #
 # Set the package name and version to install
 #
 param(
   [Parameter()]
-  [String]$VERSION = "1.0.5"
+  [String]$VERSION = "1.0.6"
 )
 [String]$PKG_VERSION = [Environment]::GetEnvironmentVariable("PKG_VERSION")
 if ($PKG_VERSION) {

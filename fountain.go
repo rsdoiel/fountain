@@ -100,6 +100,14 @@ const (
 
 var (
 	reSceneNo = regexp.MustCompile(`#*#$`)
+	// reScenePrefix is a scene heading's opening word, on an upper cased
+	// line: INT, EXT, EST or I/E followed by ".", "/" or a space.
+	reScenePrefix = regexp.MustCompile(`^(INT|EXT|EST|I/E)(\.|/|\s)`)
+	// reForcedScene is a heading forced with "."; ".." and "..." are not.
+	reForcedScene = regexp.MustCompile(`^\.[\p{L}\p{N}]`)
+	// reTitleKey is a title page "Key:" line. It can not open with a
+	// forcing marker or other Fountain syntax.
+	reTitleKey = regexp.MustCompile(`^[^\s:!@~.>#=\[/][^:]*:`)
 	// reSceneNumber captures the scene number a writer puts at the end of a
 	// scene heading, e.g. "INT. KITCHEN - DAY #12A#".
 	reSceneNumber = regexp.MustCompile(`\s#([A-Za-z0-9.\-]+)#\s*$`)
@@ -120,6 +128,8 @@ var (
 	ShowSynopsis = false
 	// ShowNotes - preserve notes in output (e.g. when pretty printing a working draft)
 	ShowNotes = false
+	// ShowBoneyard - preserve boneyard text in HTML output. String() always keeps it.
+	ShowBoneyard = false
 
 	// Pretty Print - will pretty print for output (e.g. when turning into
 	// JSON, use MarshalIndent)
@@ -159,6 +169,36 @@ func BoneyardText(content string) string {
 		return content
 	}
 	return strings.TrimSpace(c[2 : len(c)-2])
+}
+
+// PlainContent returns the element's content without the Fountain forcing
+// markers that Content keeps: "!" on Action, "@" on Character, "~" on
+// Lyric, "." on a Scene Heading (not an ellipsis), ">" on a Transition, and
+// ">" and "<" on centered text. Other content is returned unchanged.
+// Converters use it so only the text reaches other formats.
+//
+//	(&fountain.Element{Type: fountain.CenterAlignment, Content: "> THE END <"}).PlainContent() // "THE END"
+func (element *Element) PlainContent() string {
+	lines := strings.Split(element.Content, "\n")
+	for i, line := range lines {
+		lines[i] = plainLine(element.Type, line)
+	}
+	return strings.Join(lines, "\n")
+}
+
+// plainLine removes the forcing marker from one line of an element.
+func plainLine(elementType int, line string) string {
+	trimmed := strings.TrimSpace(line)
+	switch {
+	case elementType == ActionType && strings.HasPrefix(trimmed, "!"),
+		elementType == CharacterType && strings.HasPrefix(trimmed, "@"),
+		elementType == LyricType && strings.HasPrefix(trimmed, "~"),
+		elementType == SceneHeadingType && reForcedScene.MatchString(trimmed):
+		return strings.Replace(line, trimmed[:1], "", 1)
+	case (elementType == TransitionType || elementType == CenterAlignment) && strings.HasPrefix(trimmed, ">"):
+		return strings.TrimSpace(strings.TrimSuffix(trimmed[1:], "<"))
+	}
+	return line
 }
 
 func typeName(t int) string {
@@ -354,7 +394,17 @@ func rightAlignText(line string, width int) string {
 func (element *Element) String() string {
 	switch element.Type {
 	case TitlePageType:
-		return element.Name + ":" + element.Content
+		if !strings.Contains(element.Content, "\n") {
+			return element.Name + ": " + strings.TrimSpace(element.Content)
+		}
+		// A value of several lines goes under its key, indented.
+		lines := strings.Split(cleanValue(element.Content), "\n")
+		for i, line := range lines {
+			if line != "" {
+				lines[i] = "\t" + line
+			}
+		}
+		return element.Name + ":\n" + strings.Join(lines, "\n")
 	case SceneHeadingType:
 		return strings.ToUpper(strings.TrimSpace(element.Content))
 	case ActionType:
@@ -439,37 +489,39 @@ func (element *Element) ToHTML() string {
 			return createElement("div", []string{"general-text"}, element.Content)
 		}
 	case SceneHeadingType:
-		return createElement("div", []string{"scene-heading"}, strings.ToUpper(strings.TrimSpace(element.Content)))
+		return createElement("div", []string{"scene-heading"}, strings.ToUpper(strings.TrimSpace(element.PlainContent())))
 	case ActionType:
-		return createElement("div", []string{"action"}, element.Content)
+		return createElement("div", []string{"action"}, element.PlainContent())
 	case CharacterType:
-		return createElement("div", []string{"character"}, strings.ToUpper(strings.TrimSpace(element.Content)))
+		return createElement("div", []string{"character"}, strings.ToUpper(strings.TrimSpace(element.PlainContent())))
 	case ParentheticalType:
 		return createElement("div", []string{"parenthetical"}, strings.TrimSpace(element.Content))
 	case DialogueType:
 		return createElement("div", []string{"dialogue"}, element.Content)
 	case TransitionType:
 		s := strings.TrimSpace(element.Content)
-		if strings.HasPrefix(s, ">") && strings.HasSuffix(s, "<") {
-			return createElement("div", []string{"transition", "centered"}, strings.TrimPrefix(strings.TrimSuffix(s, "<"), ">"))
-		}
 		if strings.HasPrefix(s, ">") {
-			return createElement("div", []string{"transition", "right-align"}, strings.TrimPrefix(s, ">"))
+			return createElement("div", []string{"transition", "right-align"}, element.PlainContent())
 		}
 		if strings.HasSuffix(s, ".") || strings.HasSuffix(s, "IN:") {
 			return createElement("div", []string{"transition", "left-align"}, s)
 		}
 		return createElement("div", []string{"transition", "right-align"}, strings.ToUpper(element.Content))
 	case CenterAlignment:
-		return createElement("div", []string{"centered"}, element.Content)
+		return createElement("div", []string{"centered"}, element.PlainContent())
 	case LeftAlignment:
 		return createElement("div", []string{"left-align"}, element.Content)
 	case RightAlignment:
 		return createElement("div", []string{"right-align"}, element.Content)
+	case BoneyardType:
+		if !ShowBoneyard {
+			return ""
+		}
+		return createElement("div", []string{"boneyard"}, element.Content)
 	case PageFeed:
 		return createElement("hr", []string{"page-feed"}, "")
 	default:
-		return createElement("div", []string{strings.ToLower(strings.Replace(typeName(element.Type), " ", "-", -1))}, element.Content)
+		return createElement("div", []string{strings.ToLower(strings.Replace(typeName(element.Type), " ", "-", -1))}, element.PlainContent())
 	}
 }
 
@@ -482,8 +534,8 @@ func (doc *Fountain) String() string {
 			s = elem.String()
 			src = append(src, s)
 		}
-		s = "\n"
-		src = append(src, s)
+		// One blank line closes the title page.
+		src = append(src, "")
 	}
 	if doc.Elements != nil {
 		for _, elem := range doc.Elements {
@@ -509,13 +561,104 @@ func (doc *Fountain) String() string {
 	return strings.Join(src, "\n")
 }
 
-// isTitlePage evaluates the current line to see if we're still in the
-// title page element.
-func isTitlePage(line string, prevType int) bool {
-	if prevType == TitlePageType && isSceneHeading(line, prevType) == false && isTransition(line, prevType) == false {
-		return true
+// titleKeys are the keys that let the title page carry on past a blank
+// line. Any key can appear before the first blank line.
+var titleKeys = map[string]bool{
+	"title": true, "credit": true, "author": true, "authors": true,
+	"source": true, "notes": true, "draft date": true, "date": true,
+	"contact": true, "copyright": true, "revision": true, "story by": true,
+	"format": true,
+}
+
+// isTitleKeyLine is true for a "Key: value" line that can belong to a
+// title page. "CUT TO:" and "FADE IN:" have no value and are not keys.
+func isTitleKeyLine(line string) bool {
+	if !reTitleKey.MatchString(line) || isSceneHeading(line, EmptyType) {
+		return false
 	}
-	return false
+	_, value, _ := strings.Cut(line, ":")
+	return strings.TrimSpace(value) != "" || !isTransition(line, EmptyType)
+}
+
+// isIndented is true for a line that continues a title page value.
+func isIndented(line string) bool {
+	return strings.TrimSpace(line) != "" && (line[0] == ' ' || line[0] == '\t')
+}
+
+// endsTitlePage is true for an unindented line that starts the script even
+// without the blank line the title page should end with.
+func endsTitlePage(line string) bool {
+	for _, prefix := range []string{"===", "/*", "[[", "#", "=", "!", "@", "~", ".", ">"} {
+		if strings.HasPrefix(line, prefix) {
+			return true
+		}
+	}
+	return isSceneHeading(line, EmptyType) || isTransition(line, EmptyType)
+}
+
+// nextText returns the index of the first line at or after i that is not
+// blank, or len(lines).
+func nextText(lines []string, i int) int {
+	for i < len(lines) && strings.TrimSpace(lines[i]) == "" {
+		i++
+	}
+	return i
+}
+
+// cleanValue trims each line of a title page value and drops the blank
+// lines before and after it.
+func cleanValue(value string) string {
+	lines := strings.Split(value, "\n")
+	for i, line := range lines {
+		lines[i] = strings.TrimSpace(line)
+	}
+	return strings.Trim(strings.Join(lines, "\n"), "\n")
+}
+
+// parseTitlePage reads the title page at the start of lines. It returns the
+// title page fields and the index of the first line of the script, after the
+// blank lines that close the title page. A script that does not open with a
+// "Key:" line has no title page. Leading blank lines are skipped.
+//
+// A blank line ends the title page unless the next text is indented or is
+// one of the titleKeys.
+func parseTitlePage(lines []string) ([]*Element, int) {
+	i := nextText(lines, 0)
+	if i == len(lines) || !isTitleKeyLine(lines[i]) {
+		// No title page: the script starts at its first text.
+		return nil, i
+	}
+	var fields []*Element
+	for i < len(lines) {
+		line := lines[i]
+		switch {
+		case strings.TrimSpace(line) == "":
+			j := nextText(lines, i)
+			if j == len(lines) {
+				return fields, j
+			}
+			key, _, _ := strings.Cut(lines[j], ":")
+			switch {
+			case isIndented(lines[j]):
+				last := fields[len(fields)-1]
+				last.Content += strings.Repeat("\n", j-i)
+			case !(isTitleKeyLine(lines[j]) && titleKeys[strings.ToLower(key)]):
+				return fields, j
+			}
+			i = j
+			continue
+		case !isIndented(line) && isTitleKeyLine(line):
+			key, value, _ := strings.Cut(line, ":")
+			fields = append(fields, &Element{Type: TitlePageType, Name: key, Content: value})
+		case !isIndented(line) && endsTitlePage(line):
+			return fields, i
+		default:
+			last := fields[len(fields)-1]
+			last.Content += "\n" + line
+		}
+		i++
+	}
+	return fields, i
 }
 
 // isEmpty evaluates the current line to see if we're an "empty" line or still in title page.
@@ -538,26 +681,24 @@ func isCenterAlignment(line string, prevType int) bool {
 	return false
 }
 
-// isSceneHeading evaluates a line and return true if it looks like a scene heading or false otherwise
+// isSceneHeading evaluates a line and return true if it looks like a scene heading or false otherwise.
+// A heading that opens with INT, EXT, EST or I/E can not follow a line of
+// script text without a blank line between them.
 func isSceneHeading(line string, prevType int) bool {
 	line = strings.ToUpper(strings.TrimSpace(line))
 	switch {
 	case strings.HasPrefix(line, "!"):
 		// This line must be action
 		return false
+	case strings.HasPrefix(line, "."):
+		return reForcedScene.MatchString(line)
 	case reSceneNo.MatchString(line):
 		return true
-	case strings.HasPrefix(line, "."):
-		return true
-	case strings.HasPrefix(line, "EXT"):
-		// We have line starting with EXT or EXT.
-		return true
-	case strings.HasPrefix(line, "INT"):
-		// We have line starting with including INT., INT./EXT, INT/EXT
-		return true
-	case strings.HasPrefix(line, "I/E"):
-		return true
-	case strings.Contains(line, " -"):
+	case reScenePrefix.MatchString(line):
+		switch prevType {
+		case ActionType, CharacterType, DialogueType, ParentheticalType, LyricType, GeneralTextType:
+			return false
+		}
 		return true
 	case strings.Compare(line, "FADE IN:") == 0:
 		return true
@@ -572,6 +713,16 @@ func isSceneHeading(line string, prevType int) bool {
 	default:
 		return false
 	}
+}
+
+// IsSceneHeading reports whether line, after a blank line, is read as a
+// Scene Heading. Writers of Fountain use it to decide when a heading needs
+// the forcing ".".
+//
+//	fountain.IsSceneHeading("INT. LAB - DAY") // true
+//	fountain.IsSceneHeading("ROAD")           // false
+func IsSceneHeading(line string) bool {
+	return isSceneHeading(line, EmptyType)
 }
 
 func isEndOfScript(element *Element) bool {
@@ -617,7 +768,7 @@ func isCharacter(line string, prevType int) bool {
 	if strings.HasPrefix(line, "@") {
 		return true
 	}
-	if line == strings.ToUpper(line) && prevType == EmptyType && (isParenthetical(line, prevType) == false) {
+	if strings.TrimSpace(line) != "" && line == strings.ToUpper(line) && prevType == EmptyType && (isParenthetical(line, prevType) == false) {
 		// NOTE: Per https://fountain.io/syntax#section-character
 		// The next line should not be empty
 		content := strings.ToUpper(strings.TrimSpace(line))
@@ -688,6 +839,30 @@ func isTransition(line string, prevType int) bool {
 		return true
 	}
 	return false
+}
+
+// isForcedTransition is true for a line forced into a Transition with a
+// leading ">". A line that also ends in "<" is centered text, not a
+// Transition (https://fountain.io/syntax#transition, #centered-text).
+func isForcedTransition(line string) bool {
+	s := strings.TrimSpace(line)
+	return strings.HasPrefix(s, ">") && !strings.HasSuffix(s, "<")
+}
+
+// isTransitionLine follows https://fountain.io/syntax#transition: a line
+// forced with ">", or an upper case line ending in "TO:" that follows an
+// empty line. The other half of the rule, an empty line after it, needs
+// the next line, so Parse checks it once the elements are known. A line
+// forced into Action ("!") or Character ("@") is not a Transition.
+func isTransitionLine(line string, prevType int) bool {
+	if isForcedTransition(line) {
+		return true
+	}
+	s := strings.TrimSpace(line)
+	if s == "" || prevType != EmptyType || strings.HasPrefix(s, "!") || strings.HasPrefix(s, "@") {
+		return false
+	}
+	return s == strings.ToUpper(s) && strings.HasSuffix(s, "TO:")
 }
 
 // isLyric evaluates a line to see if it is a lyric.
@@ -791,8 +966,6 @@ func getLineType(line string, prevType int) int {
 	switch {
 	case isPageFeed(line, prevType):
 		return PageFeed
-	case isTitlePage(line, prevType):
-		return TitlePageType
 	case isSection(line, prevType):
 		return SectionType
 	case isSynopsis(line, prevType):
@@ -803,6 +976,13 @@ func getLineType(line string, prevType int) int {
 		return LyricType
 	case isSceneHeading(line, prevType):
 		return SceneHeadingType
+	// Transitions and centered text are tested before Action: isAction
+	// accepts any line that is not a heading, character, dialogue or
+	// parenthetical, so the cases after it see almost nothing.
+	case isTransitionLine(line, prevType):
+		return TransitionType
+	case isCenterAlignment(line, prevType):
+		return CenterAlignment
 	case isAction(line, prevType):
 		return ActionType
 	case isTransition(line, prevType):
@@ -824,86 +1004,89 @@ func getLineType(line string, prevType int) int {
 	}
 }
 
+// isSpeechType is true for the types a line inside a speech can be first
+// read as and still belong to the speech. Lyrics, notes, comments and lines
+// forced with a marker keep their own type.
+func isSpeechType(t int) bool {
+	switch t {
+	case ActionType, DialogueType, ParentheticalType, CharacterType, GeneralTextType:
+		return true
+	}
+	return false
+}
+
 // Parse takes []byte and returns a Fountain struct and error
 func Parse(src []byte) (*Fountain, error) {
-	prevType := TitlePageType
-	key, value := "", ""
 	document := new(Fountain)
 	scanner := bufio.NewScanner(bytes.NewReader(src))
+	var lines []string
+	for scanner.Scan() {
+		lines = append(lines, scanner.Text())
+	}
+	scanErr := scanner.Err()
+	titlePage, start := parseTitlePage(lines)
+	for _, field := range titlePage {
+		field.Content = cleanValue(field.Content)
+	}
+	document.TitlePage = titlePage
+	// The start of the script counts as following a blank line.
+	prevType := EmptyType
 	foundEndOfScript := false
 	inBoneyard := false
-	for scanner.Scan() {
-		line := scanner.Text()
+	// A speech opens with a character or parenthetical and runs to the next
+	// blank line. openParen is set while a parenthetical has not closed.
+	inSpeech, openParen := false, false
+	for _, line := range lines[start:] {
 		if !foundEndOfScript {
 			currentType := getLineType(line, prevType)
 			// A boneyard is recognised before any other rule: its first line
 			// would otherwise read as Action, and the lines inside a
-			// multi-line one as Character, Dialogue or Action. A boneyard
-			// cannot open inside the title page.
+			// multi-line one as Character, Dialogue or Action.
 			trimmed := strings.TrimSpace(line)
 			switch {
 			case inBoneyard:
 				currentType = BoneyardType
 				inBoneyard = !strings.Contains(trimmed, "*/")
-			case prevType != TitlePageType && strings.HasPrefix(trimmed, "/*"):
+			case strings.HasPrefix(trimmed, "/*"):
 				currentType = BoneyardType
 				inBoneyard = !strings.Contains(trimmed[2:], "*/")
 			}
-			switch currentType {
-			case TitlePageType:
-				if strings.Contains(line, ":") {
-					parts := strings.SplitN(line, ":", 2)
-					key, value = parts[0], parts[1]
-					elem := new(Element)
-					elem.Type = TitlePageType
-					elem.Name = key
-					elem.Content = value
-					document.TitlePage = append(document.TitlePage, elem)
+			switch {
+			case inSpeech && trimmed == "" && len(line) >= 2:
+				// An empty line inside a speech is written as two spaces.
+				currentType = DialogueType
+			case trimmed == "":
+				inSpeech, openParen = false, false
+			case inSpeech && isSpeechType(currentType) && !strings.HasPrefix(trimmed, "!") && !strings.HasPrefix(trimmed, "@"):
+				if openParen || strings.HasPrefix(trimmed, "(") {
+					currentType = ParentheticalType
+					openParen = !strings.Contains(trimmed, ")")
 				} else {
-					i := len(document.TitlePage) - 1
-					if i < 0 {
-						i = 0
-						elem := new(Element)
-						elem.Type = TitlePageType
-						elem.Name = "Unknown"
-						elem.Content = line
-						document.TitlePage = append(document.TitlePage, elem)
-					} else {
-						elem := document.TitlePage[i]
-						elem.Content = elem.Content + "\n" + line
-						document.TitlePage[i] = elem
-					}
+					currentType = DialogueType
 				}
-			default:
-				// If we haven't changed types we don't need to create
-				// a new element.
-				if prevType == currentType {
-					i := len(document.Elements) - 1
-					if i < 0 {
-						i = 0
-						elem := new(Element)
-						elem.Type = currentType
-						elem.Name = typeName(elem.Type)
-						elem.Content = line
-						document.Elements[i] = elem
-					} else {
-						elem := document.Elements[i]
-						elem.Name = typeName(elem.Type)
-						elem.Content = elem.Content + "\n" + line
-						document.Elements[i] = elem
+			case currentType == CharacterType:
+				inSpeech = true
+			case currentType == ParentheticalType:
+				inSpeech = true
+				openParen = !strings.Contains(trimmed, ")")
+			}
+			// If we haven't changed types we don't need to create
+			// a new element.
+			if prevType == currentType && len(document.Elements) > 0 {
+				elem := document.Elements[len(document.Elements)-1]
+				elem.Name = typeName(elem.Type)
+				elem.Content = elem.Content + "\n" + line
+			} else {
+				element := new(Element)
+				element.Type = currentType
+				element.Name = typeName(element.Type)
+				element.Content = line
+				document.Elements = append(document.Elements, element)
+				if element.Type == SceneHeadingType {
+					if m := reSceneNumber.FindStringSubmatch(line); m != nil {
+						element.SceneNumber = m[1]
 					}
-				} else {
-					element := new(Element)
-					element.Type = currentType
-					element.Name = typeName(element.Type)
-					element.Content = line
-					document.Elements = append(document.Elements, element)
-					if element.Type == SceneHeadingType {
-						if m := reSceneNumber.FindStringSubmatch(line); m != nil {
-							element.SceneNumber = m[1]
-						}
-						foundEndOfScript = isEndOfScript(element)
-					}
+					foundEndOfScript = isEndOfScript(element)
 				}
 			}
 			prevType = currentType
@@ -915,14 +1098,36 @@ func Parse(src []byte) (*Fountain, error) {
 			document.Elements = append(document.Elements, element)
 		}
 	}
-	if err := scanner.Err(); err != nil {
-		return document, err
+	if scanErr != nil {
+		return document, scanErr
+	}
+	// A Transition that is not forced must be followed by an empty line
+	// (or end the script). One that is not is Action, joined to the
+	// Action that follows it, as it was read before transitions were
+	// recognised.
+	if len(document.Elements) > 1 {
+		kept := make([]*Element, 0, len(document.Elements))
+		for i := 0; i < len(document.Elements); i++ {
+			elem := document.Elements[i]
+			if elem.Type == TransitionType && !isForcedTransition(elem.Content) &&
+				i+1 < len(document.Elements) && document.Elements[i+1].Type != EmptyType {
+				next := document.Elements[i+1]
+				if next.Type == ActionType {
+					next.Content = elem.Content + "\n" + next.Content
+					continue
+				}
+				elem.Type = ActionType
+				elem.Name = typeName(ActionType)
+			}
+			kept = append(kept, elem)
+		}
+		document.Elements = kept
 	}
 	// NOTE: Character name lines required look ahead.
 	// I need to cleanup miss identified Character elements by
 	// applying dialaog is next element rule.
 	lastElement := len(document.Elements) - 1
-	prevElementType := TitlePageType
+	prevElementType := EmptyType
 	for i, element := range document.Elements {
 		// Have we identified the character type correctly?
 		if element.Type == CharacterType {
@@ -930,8 +1135,9 @@ func Parse(src []byte) (*Fountain, error) {
 				if i < lastElement {
 					nextElementType := document.Elements[i+1].Type
 					if !(nextElementType == DialogueType || nextElementType == ParentheticalType) {
-						// What type are we?
-						element.Type = GeneralTextType
+						// An all capitals line with no dialogue is Action.
+						element.Type = ActionType
+						element.Name = typeName(element.Type)
 					}
 				}
 				// NOTE: Character must be followed by dialog or
@@ -981,21 +1187,16 @@ func (doc *Fountain) ToHTML() string {
 				src = createElement("style", []string{}, SourceCSS)
 			}
 		}
-		if LinkCSS || InlineCSS {
-			out = append(out, fmt.Sprintf(`<!DOCTYPE html>
+		if !LinkCSS && !InlineCSS {
+			src = ""
+		}
+		out = append(out, fmt.Sprintf(`<!DOCTYPE html>
 <html>
 	<head>
 %s
 	</head>
 	<body>
-`, src))
-		} else {
-			out = append(out, `<!DOCTYPE html>
-<html>
-	<body>
-	    <sectiom class="fountain">
-`, src)
-		}
+`, src), fmt.Sprintf("<section class=%q>\n", "fountain"))
 	} else {
 		if LinkCSS {
 			src, err = getCSSLink()
@@ -1035,8 +1236,7 @@ func (doc *Fountain) ToHTML() string {
 
 	// Handle Closing .AsHTMLPage
 	if AsHTMLPage {
-		out = append(out, `
-        </section>
+		out = append(out, `</section>
 	</body>
 </html>
 `)
@@ -1057,12 +1257,16 @@ func (doc *Fountain) ToJSON() ([]byte, error) {
 
 // ToYAML renders a Fountain type document into a YAML serialized data structure.
 func (doc *Fountain) ToYAML() ([]byte, error) {
-	src := []byte{}
-	buf := bytes.NewBuffer(src)
+	buf := new(bytes.Buffer)
 	encoder := yaml.NewEncoder(buf)
 	encoder.SetIndent(2)
-	err := encoder.Encode(doc)
-	return src, err
+	if err := encoder.Encode(doc); err != nil {
+		return nil, err
+	}
+	if err := encoder.Close(); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
 }
 
 // Run takes a byte split and returns an HTML fragment appropriate

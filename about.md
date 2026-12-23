@@ -14,26 +14,26 @@ maintainer:
     id: https://orcid.org/0000-0003-0900-6903
 
 repository_code: https://github.com/rsdoiel/fountain
-version: 1.0.5
+version: 1.0.6
 license_url: https://www.gnu.org/licenses/agpl-3.0.txt
 
 programming_language:
-  - Go >= 1.27.4
+  - Go >= 1.27.5
 
 keywords:
   - GitHub
   - text markup
   - screen play
 
-date_released: 2026-11-28
+date_released: 2026-12-23
 ---
 
 About this software
 ===================
 
-## fountain 1.0.5
+## fountain 1.0.6
 
-A maintenance release; the package API and the programs are unchanged. Go 1.27.4 is the minimum version. release.bash and release.ps1 resume an interrupted draft release (workspace DR-0013): run the script again and it uploads only the files the draft does not already hold. CHANGES.html is the rendered changelog. TODO.md records four parser bugs found through osf's txt2osf (transitions read as Action, INT/EXT prefix matching ordinary words, a leading .. read as a forced scene heading, forcing markers and title page whitespace left in values); none is fixed in this release.
+Parser fixes, several of which change how a script is read. The title page ends at a blank line, so opening action is no longer read as part of it, and its values are trimmed. Transitions are recognised. A scene heading needs INT, EXT, EST or I/E, or a forcing dot: a line is no longer a heading because it holds a spaced dash. A speech runs to the next blank line, so the later lines of dialogue are no longer Action. A lone all capitals line is Action. ToYAML returns the document; it returned nothing. New: Element.PlainContent, IsSceneHeading and ShowBoneyard, and fountain2html -boneyard and -dump-css. fountain2html hides boneyard text by default. Go 1.27.5 is the minimum version.
 
 ## Authors
 
@@ -55,14 +55,14 @@ A library and command line program for working with Fountain script/screenplay f
 
 ## Programming languages
 
-- Go >= 1.27.4
+- Go >= 1.27.5
 
 
 
 
 ## Software Requirements
 
-- Go >= 1.27.4
+- Go >= 1.27.5
 
 
 ## Software Suggestions

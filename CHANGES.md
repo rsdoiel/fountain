@@ -2,7 +2,35 @@
 
 Reconstructed for v1.0.1 through v1.0.3 from the tags and the git history; maintained going forward.
 
-## Unreleased
+## v1.0.6 — 2026-12-23
+
+Several of these change how a script is read or what the programs write.
+
+### Fixed
+
+- The title page ends at a blank line, unless the next text is indented or is a known title key. A script that does not open with a `Key:` line has no title page. Before, opening action could be read as part of the title page.
+- Transitions are recognised, and `> text <` is centered text (issue #2, pull request #3, from Dimitris Apostolou).
+- A scene heading opens with `INT`, `EXT`, `EST` or `I/E` followed by `.`, `/` or a space, and does not follow script text without a blank line. A forced heading is `.` followed by a letter or digit. A spaced dash no longer makes a heading, and `...` is ordinary text.
+- A speech runs to the next blank line, so the second and later lines of dialogue are no longer Action, and a parenthetical may wrap. A line of two spaces keeps the speech going.
+- A line in all capitals with no dialogue, such as `INSERT - WALLET` or `FADE OUT.`, is Action. A line holding only spaces is no longer read as a character name.
+- `String()` puts one blank line after the title page.
+- `ToYAML()` returns the document; it returned nothing.
+- HTML output has no forcing markers, and a `-page` document has balanced `section` elements.
+
+### Changed
+
+- Title page values are trimmed; `String()` writes `Key: value`, or indented lines under the key.
+- **fountain2html** and `ToHTML` leave boneyard text out unless asked for.
+- Go 1.27.5 is the minimum version (was 1.27.4).
+
+### Added
+
+- `Element.PlainContent()`, the content without forcing markers, and `IsSceneHeading()`.
+- `ShowBoneyard`, and **fountain2html** `-boneyard` and `-dump-css`.
+- A structure test for every sample in `testdata/`.
+
+### Website
+
 
 - **The documentation website is published for the Markdown web**, as opml, cmarkfind and cmarkbrowser are. `website.mak` lists the
   pages by name (`PAGE_ORDER`) and builds an HTML page beside each Markdown page with a `<link rel="alternate"

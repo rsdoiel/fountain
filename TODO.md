@@ -9,16 +9,25 @@
 + [ ] sample-07.fountain (charade) has parenthiticals sprinkled in the dialogue, need to support this.  It meakes some dialog show up as Action in the JSON stream.
 
 
-+ [ ] Transitions are almost never recognised: `CUT TO:`, `> CUT TO:` and `DISSOLVE TO:` between blank lines come out as Action (found 2026-11-18 while testing osf's `FromFountain`)
++ [x] Transitions are almost never recognised: `CUT TO:`, `> CUT TO:` and `DISSOLVE TO:` between blank lines come out as Action (found 2026-11-18 while testing osf's `FromFountain`)
     + Cause: in the type switch (around fountain.go:795-810) `isAction` runs before `isTransition`, and `isAction` is true for any line that is not a heading, character, dialogue or parenthetical, so `isTransition` is only reached for lines `isAction` rejects. `FADE OUT.` comes out as General Text.
     + Expected (fountain.io syntax): an uppercase line ending in `TO:` with blank lines around it is a Transition; a line starting with `>` (and not ending in `<`) is a Transition; `> text <` is centered Action, not a Transition (`isTransition` calls both Transition).
     + Reproduce: `INT. A - DAY`, blank, `Hello there.`, blank, `CUT TO:`, blank, `EXT. B - DAY`. Test first, per workspace DR-0007.
-+ [ ] `isSceneHeading` takes any line that starts with `INT`, `EXT` or `I/E`, after upper-casing, so ordinary action is read as a Scene Heading: `Interrupted by a knock, she looks up.` and `Extras fill the room.` both come out as Scene Heading (found 2026-11-18)
+    + Done 2026-12-23 (PR #3, issue #2). Centered text is now typed `Center`. `FADE OUT.` is still General Text, see below.
++ [x] `isSceneHeading` takes any line that starts with `INT`, `EXT` or `I/E`, after upper-casing, so ordinary action is read as a Scene Heading: `Interrupted by a knock, she looks up.` and `Extras fill the room.` both come out as Scene Heading (found 2026-11-18)
     + Expected: the prefix must be followed by `.`, ` ` or `/` (`INT.`, `EXT `, `INT./EXT.`, `I/E.`) and the line must follow a blank line.
-+ [ ] A line that starts with `..` or `...` is read as a forced Scene Heading, because `isSceneHeading` accepts any leading `.`: `...and so on.` and `..and so on.` come out as Scene Heading (found 2026-11-18)
+    + Done 2026-12-23. `EST` added; the ` -` rule (any line with a spaced dash was a heading) is removed. A heading not opening with INT, EXT, EST or I/E now needs the forcing `.`.
++ [x] A line that starts with `..` or `...` is read as a forced Scene Heading, because `isSceneHeading` accepts any leading `.`: `...and so on.` and `..and so on.` come out as Scene Heading (found 2026-11-18)
     + Expected: a forced heading is `.` followed by a letter; `..` and `...` are ordinary text (Action).
-+ [ ] Forcing markers (`!`, `@`, `~`, `.`, `>` and `<`) stay in `Element.Content` (by design, like the scene number); consumers have to strip them. **osf** strips them in `FromFountain` since 0.0.10 (`stripForcedMarker`). Decide whether fountain should offer one function for this (like `BoneyardText`) so **fdx**, **osf** and **scripttool** share the rules.
+    + Done 2026-12-23.
++ [x] Forcing markers (`!`, `@`, `~`, `.`, `>` and `<`) stay in `Element.Content` (by design, like the scene number); consumers have to strip them. **osf** strips them in `FromFountain` since 0.0.10 (`stripForcedMarker`). Decide whether fountain should offer one function for this (like `BoneyardText`) so **fdx**, **osf** and **scripttool** share the rules.
+    + Done 2026-12-23: `Element.PlainContent()`, used by **fdx** and **osf**. **scripttool** has not been checked for its own stripping.
 + [ ] Title page values keep the whitespace after the key and the indentation of multi-line values (`" TITLE"`, `"\n\tContact\n\tinformation\n\n"`); **osf** trims them in `FromFountain` since 0.0.10 (`titleLines`). Decide whether `Parse` should return clean values.
++ [x] The title page did not end at a blank line, so opening action (or a whole script with no title page) was read as title page text (fixed 2026-12-23). It now ends at a blank line unless the next text is indented or a known title key.
++ [x] An element reclassified as General Text kept the Name `Character` in `fountain2json` output (fixed 2026-12-23).
++ [ ] A lone all-caps line with a blank line after it (`INSERT - WALLET`) becomes General Text; fountain.io reads it as Action.
++ [ ] `FADE OUT.` comes out as General Text.
++ [ ] **fountain2html** still shows the `!`, `@`, `~` and `.` forcing markers; use `PlainContent()`.
 
 ## Next (v0.1.0)
 
@@ -65,7 +74,7 @@ To match the workspace standard (knowledge and opml are the models; Go 1.27.3 ac
 
 ## GitHub
 
-- [ ] issue #2 Transitions are read as Action; "> text <" is read as a Transition
+- [x] issue #2 Transitions are read as Action; "> text <" is read as a Transition
           ### What happens
 
       `Parse` almost never returns a Transition. `CUT TO:`, `DISSOLVE TO:` and `MATCH CUT TO:` between blank lines come out as Action. So does a forced `> CUT TO:` when the line is not all upper case. A centered `> THE END <` comes out as a Transition.

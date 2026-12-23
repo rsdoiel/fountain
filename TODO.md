@@ -34,22 +34,29 @@
     + Done 2026-12-23: it is Action, as fountain.io reads it. Write `> FADE OUT.` for a Transition.
 + [x] **fountain2html** still shows the `!`, `@`, `~` and `.` forcing markers; use `PlainContent()`.
     + Done 2026-12-23.
-+ [ ] A line of two spaces inside a speech should keep the speech going (fountain.io); it ends it.
++ [x] A line of two spaces inside a speech should keep the speech going (fountain.io); it ends it.
+    + Done 2026-12-23. A whitespace-only line was also read as an empty Character name, hiding the cue after it; fixed.
 
 ## Next (v0.1.0)
 
-+ [ ] Check whether the boneyard and scene-number changes (added for the knowledge module's story support, 2026-10-17) have parallels in the other screenplay-format modules and in **scripttool**, which wraps them:
++ [x] Check whether the boneyard and scene-number changes (added for the knowledge module's story support, 2026-10-17) have parallels in the other screenplay-format modules and in **scripttool**, which wraps them:
     + **fdx**, **osf** and **scripttool**: do their Fountain conversions drop, keep or mangle a `/* ... */` boneyard now that **fountain** types it as `BoneyardType`? Do they carry `Element.SceneNumber` (FDX `Number` attribute on a scene heading, OSF scene numbers, FadeIn) into and out of Fountain's `#12A#`?
     + Each of them pins an older **fountain** (scripttool v1.0.1, fdx v1.0.1); run their tests against the new release before bumping.
     + Checked 2026-10-17 with **scripttool** built against the local **fountain** 1.0.3: the existing tests of **fdx**, **osf** and **scripttool** pass with it. A Fountain → FDX → Fountain round trip keeps a boneyard, one line or several, as plain text (in FDX and OSF it becomes a visible paragraph, as it did when it was read as Action), and keeps a scene number only inside the heading text (`... #12A#`). **fdx** now writes the scene's FDX `Number` attribute from `Element.SceneNumber` and reads it back (2026-10-20, fdx `Number` attribute commit; unreleased). **osf** has no per-scene number (numbering is a document setting), so there is nothing to carry. Decided 2026-10-20: a boneyard stays a visible paragraph in FDX and OSF (lossless, round-trips as text, prints). A hidden note was considered and not done because it cannot be tested here: Final Draft shows a ScriptNote as a margin marker and leaves it out of print, but no sample FDX holds an anchored note to learn its XML from; OSF has a `<para note="...">` attribute (see `osf/testdata/OSF-2.0.xml`) whose display in Fade In is unverified, and a boneyard would need a rule for which paragraph carries it. Revisit if a Final Draft file with a ScriptNote or a Fade In install becomes available.
-+ [ ] **fountain2html**: boneyard text is written into the page as `<div class="boneyard">`, so cut material is visible; decide whether it should be hidden by default, as Notes and Synopses are
+    + Closed 2026-12-23: checked and decided as recorded above.
++ [x] **fountain2html**: boneyard text is written into the page as `<div class="boneyard">`, so cut material is visible; decide whether it should be hidden by default, as Notes and Synopses are
+    + Done 2026-12-23: hidden by default; `-boneyard` or `ShowBoneyard` includes it.
 
-+ [ ] Add test to check to validate parse structure of each `testdata/*.fountain` file
++ [x] Add test to check to validate parse structure of each `testdata/*.fountain` file
+    + Done 2026-12-23: `structure_test.go` and `testdata/*.structure`.
 + [ ] Add demo of using **fountain2json** for creating a script report
++ [x] `ToHTML` with `-page` wrote unbalanced `<section>` tags, one spelled `<sectiom>` (fixed 2026-12-23).
 + [ ] Improve **fountainfmt** pretty print options
 + [ ] handle unlabeled title pages
+    + Since 2026-12-23 a title page must open with a `Key:` line, as fountain.io says; unlabeled text is script.
 + [x] Write and **fountain2html**
-+ [ ] Add CSS dump option for **fountain2html** 
++ [x] Add CSS dump option for **fountain2html** 
+    + Done 2026-12-23: `-dump-css`.
 + [ ] Add option to render [scrippets](https://fountain.io/scrippets) compatible HTML and CSS
 
 

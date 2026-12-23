@@ -231,3 +231,67 @@ func TestHTMLHasNoForcingMarkers(t *testing.T) {
 		}
 	}
 }
+
+// TestTwoSpacesKeepSpeechGoing follows fountain.io: an empty line inside a
+// speech is written as two spaces.
+func TestTwoSpacesKeepSpeechGoing(t *testing.T) {
+	_, body := nonEmpty(t, "ANNA\nFirst.\n  \nSecond.\n\nShe leaves.\n")
+	check(t, "speech", body, []string{"Character|ANNA", "Dialogue|First.\n  \nSecond.", "Action|She leaves."})
+	// Outside a speech the same line is just blank.
+	_, body = nonEmpty(t, "She waits.\n  \nINT. A - DAY\n")
+	check(t, "action", body, []string{"Action|She waits.", "Scene Heading|INT. A - DAY"})
+}
+
+func TestHTMLHidesBoneyard(t *testing.T) {
+	doc, err := Parse([]byte("INT. A - DAY\n\n/* cut this */\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := doc.ToHTML(); strings.Contains(got, "cut this") {
+		t.Errorf("boneyard is visible: %s", got)
+	}
+	ShowBoneyard = true
+	defer func() { ShowBoneyard = false }()
+	if got := doc.ToHTML(); !strings.Contains(got, "cut this") {
+		t.Errorf("boneyard missing with ShowBoneyard: %s", got)
+	}
+	if got := doc.String(); !strings.Contains(got, "/* cut this */") {
+		t.Errorf("String() lost the boneyard: %q", got)
+	}
+}
+
+// The two space line has to survive String() for the speech to read back.
+func TestTwoSpacesRoundTrip(t *testing.T) {
+	doc, err := Parse([]byte("ANNA\nFirst.\n  \nSecond.\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, body := nonEmpty(t, doc.String())
+	if len(body) != 2 || !strings.HasPrefix(body[1], "Dialogue|") {
+		t.Errorf("speech broke on the way back: %q from %q", body, doc.String())
+	}
+}
+
+// A line holding only spaces is not a character name.
+func TestWhitespaceLineIsNotACharacter(t *testing.T) {
+	_, body := nonEmpty(t, "She waits.\n\n     \nBOB\nHi.\n")
+	check(t, "cue after spaces", body, []string{"Action|She waits.", "Character|BOB", "Dialogue|Hi."})
+}
+
+func TestHTMLPageSectionsBalance(t *testing.T) {
+	doc, err := Parse([]byte("INT. A - DAY\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { AsHTMLPage, LinkCSS, InlineCSS = false, false, false }()
+	for _, mode := range []struct{ page, link, inline bool }{
+		{false, false, false}, {true, false, false}, {true, false, true},
+	} {
+		AsHTMLPage, LinkCSS, InlineCSS = mode.page, mode.link, mode.inline
+		got := doc.ToHTML()
+		open, closed := strings.Count(got, "<section"), strings.Count(got, "</section>")
+		if open != closed || !strings.Contains(got, `<section class="fountain">`) {
+			t.Errorf("%+v: %d opened, %d closed: %s", mode, open, closed, got)
+		}
+	}
+}

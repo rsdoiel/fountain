@@ -128,6 +128,8 @@ var (
 	ShowSynopsis = false
 	// ShowNotes - preserve notes in output (e.g. when pretty printing a working draft)
 	ShowNotes = false
+	// ShowBoneyard - preserve boneyard text in HTML output. String() always keeps it.
+	ShowBoneyard = false
 
 	// Pretty Print - will pretty print for output (e.g. when turning into
 	// JSON, use MarshalIndent)
@@ -511,6 +513,11 @@ func (element *Element) ToHTML() string {
 		return createElement("div", []string{"left-align"}, element.Content)
 	case RightAlignment:
 		return createElement("div", []string{"right-align"}, element.Content)
+	case BoneyardType:
+		if !ShowBoneyard {
+			return ""
+		}
+		return createElement("div", []string{"boneyard"}, element.Content)
 	case PageFeed:
 		return createElement("hr", []string{"page-feed"}, "")
 	default:
@@ -761,7 +768,7 @@ func isCharacter(line string, prevType int) bool {
 	if strings.HasPrefix(line, "@") {
 		return true
 	}
-	if line == strings.ToUpper(line) && prevType == EmptyType && (isParenthetical(line, prevType) == false) {
+	if strings.TrimSpace(line) != "" && line == strings.ToUpper(line) && prevType == EmptyType && (isParenthetical(line, prevType) == false) {
 		// NOTE: Per https://fountain.io/syntax#section-character
 		// The next line should not be empty
 		content := strings.ToUpper(strings.TrimSpace(line))
@@ -1045,6 +1052,9 @@ func Parse(src []byte) (*Fountain, error) {
 				inBoneyard = !strings.Contains(trimmed[2:], "*/")
 			}
 			switch {
+			case inSpeech && trimmed == "" && len(line) >= 2:
+				// An empty line inside a speech is written as two spaces.
+				currentType = DialogueType
 			case trimmed == "":
 				inSpeech, openParen = false, false
 			case inSpeech && isSpeechType(currentType) && !strings.HasPrefix(trimmed, "!") && !strings.HasPrefix(trimmed, "@"):
@@ -1177,21 +1187,16 @@ func (doc *Fountain) ToHTML() string {
 				src = createElement("style", []string{}, SourceCSS)
 			}
 		}
-		if LinkCSS || InlineCSS {
-			out = append(out, fmt.Sprintf(`<!DOCTYPE html>
+		if !LinkCSS && !InlineCSS {
+			src = ""
+		}
+		out = append(out, fmt.Sprintf(`<!DOCTYPE html>
 <html>
 	<head>
 %s
 	</head>
 	<body>
-`, src))
-		} else {
-			out = append(out, `<!DOCTYPE html>
-<html>
-	<body>
-	    <sectiom class="fountain">
-`, src)
-		}
+`, src), fmt.Sprintf("<section class=%q>\n", "fountain"))
 	} else {
 		if LinkCSS {
 			src, err = getCSSLink()
@@ -1231,8 +1236,7 @@ func (doc *Fountain) ToHTML() string {
 
 	// Handle Closing .AsHTMLPage
 	if AsHTMLPage {
-		out = append(out, `
-        </section>
+		out = append(out, `</section>
 	</body>
 </html>
 `)

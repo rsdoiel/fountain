@@ -66,6 +66,12 @@ author: R. S. Doiel
 -css FILENAME
 : include a custom CSS file (default fountain.css)
 
+-dump-css
+: write the built in CSS, to copy and edit, then exit
+
+-boneyard
+: include boneyard text (/* ... */), which is left out by default
+
 The input and output may also be given as the first and second argument.
 
 # EXIT STATUS

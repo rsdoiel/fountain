@@ -392,7 +392,17 @@ func rightAlignText(line string, width int) string {
 func (element *Element) String() string {
 	switch element.Type {
 	case TitlePageType:
-		return element.Name + ":" + element.Content
+		if !strings.Contains(element.Content, "\n") {
+			return element.Name + ": " + strings.TrimSpace(element.Content)
+		}
+		// A value of several lines goes under its key, indented.
+		lines := strings.Split(cleanValue(element.Content), "\n")
+		for i, line := range lines {
+			if line != "" {
+				lines[i] = "\t" + line
+			}
+		}
+		return element.Name + ":\n" + strings.Join(lines, "\n")
 	case SceneHeadingType:
 		return strings.ToUpper(strings.TrimSpace(element.Content))
 	case ActionType:
@@ -477,22 +487,19 @@ func (element *Element) ToHTML() string {
 			return createElement("div", []string{"general-text"}, element.Content)
 		}
 	case SceneHeadingType:
-		return createElement("div", []string{"scene-heading"}, strings.ToUpper(strings.TrimSpace(element.Content)))
+		return createElement("div", []string{"scene-heading"}, strings.ToUpper(strings.TrimSpace(element.PlainContent())))
 	case ActionType:
-		return createElement("div", []string{"action"}, element.Content)
+		return createElement("div", []string{"action"}, element.PlainContent())
 	case CharacterType:
-		return createElement("div", []string{"character"}, strings.ToUpper(strings.TrimSpace(element.Content)))
+		return createElement("div", []string{"character"}, strings.ToUpper(strings.TrimSpace(element.PlainContent())))
 	case ParentheticalType:
 		return createElement("div", []string{"parenthetical"}, strings.TrimSpace(element.Content))
 	case DialogueType:
 		return createElement("div", []string{"dialogue"}, element.Content)
 	case TransitionType:
 		s := strings.TrimSpace(element.Content)
-		if strings.HasPrefix(s, ">") && strings.HasSuffix(s, "<") {
-			return createElement("div", []string{"transition", "centered"}, strings.TrimPrefix(strings.TrimSuffix(s, "<"), ">"))
-		}
 		if strings.HasPrefix(s, ">") {
-			return createElement("div", []string{"transition", "right-align"}, strings.TrimPrefix(s, ">"))
+			return createElement("div", []string{"transition", "right-align"}, element.PlainContent())
 		}
 		if strings.HasSuffix(s, ".") || strings.HasSuffix(s, "IN:") {
 			return createElement("div", []string{"transition", "left-align"}, s)
@@ -507,7 +514,7 @@ func (element *Element) ToHTML() string {
 	case PageFeed:
 		return createElement("hr", []string{"page-feed"}, "")
 	default:
-		return createElement("div", []string{strings.ToLower(strings.Replace(typeName(element.Type), " ", "-", -1))}, element.Content)
+		return createElement("div", []string{strings.ToLower(strings.Replace(typeName(element.Type), " ", "-", -1))}, element.PlainContent())
 	}
 }
 
@@ -589,6 +596,16 @@ func nextText(lines []string, i int) int {
 		i++
 	}
 	return i
+}
+
+// cleanValue trims each line of a title page value and drops the blank
+// lines before and after it.
+func cleanValue(value string) string {
+	lines := strings.Split(value, "\n")
+	for i, line := range lines {
+		lines[i] = strings.TrimSpace(line)
+	}
+	return strings.Trim(strings.Join(lines, "\n"), "\n")
 }
 
 // parseTitlePage reads the title page at the start of lines. It returns the
@@ -980,6 +997,17 @@ func getLineType(line string, prevType int) int {
 	}
 }
 
+// isSpeechType is true for the types a line inside a speech can be first
+// read as and still belong to the speech. Lyrics, notes, comments and lines
+// forced with a marker keep their own type.
+func isSpeechType(t int) bool {
+	switch t {
+	case ActionType, DialogueType, ParentheticalType, CharacterType, GeneralTextType:
+		return true
+	}
+	return false
+}
+
 // Parse takes []byte and returns a Fountain struct and error
 func Parse(src []byte) (*Fountain, error) {
 	document := new(Fountain)
@@ -990,11 +1018,17 @@ func Parse(src []byte) (*Fountain, error) {
 	}
 	scanErr := scanner.Err()
 	titlePage, start := parseTitlePage(lines)
+	for _, field := range titlePage {
+		field.Content = cleanValue(field.Content)
+	}
 	document.TitlePage = titlePage
 	// The start of the script counts as following a blank line.
 	prevType := EmptyType
 	foundEndOfScript := false
 	inBoneyard := false
+	// A speech opens with a character or parenthetical and runs to the next
+	// blank line. openParen is set while a parenthetical has not closed.
+	inSpeech, openParen := false, false
 	for _, line := range lines[start:] {
 		if !foundEndOfScript {
 			currentType := getLineType(line, prevType)
@@ -1009,6 +1043,22 @@ func Parse(src []byte) (*Fountain, error) {
 			case strings.HasPrefix(trimmed, "/*"):
 				currentType = BoneyardType
 				inBoneyard = !strings.Contains(trimmed[2:], "*/")
+			}
+			switch {
+			case trimmed == "":
+				inSpeech, openParen = false, false
+			case inSpeech && isSpeechType(currentType) && !strings.HasPrefix(trimmed, "!") && !strings.HasPrefix(trimmed, "@"):
+				if openParen || strings.HasPrefix(trimmed, "(") {
+					currentType = ParentheticalType
+					openParen = !strings.Contains(trimmed, ")")
+				} else {
+					currentType = DialogueType
+				}
+			case currentType == CharacterType:
+				inSpeech = true
+			case currentType == ParentheticalType:
+				inSpeech = true
+				openParen = !strings.Contains(trimmed, ")")
 			}
 			// If we haven't changed types we don't need to create
 			// a new element.
@@ -1075,8 +1125,8 @@ func Parse(src []byte) (*Fountain, error) {
 				if i < lastElement {
 					nextElementType := document.Elements[i+1].Type
 					if !(nextElementType == DialogueType || nextElementType == ParentheticalType) {
-						// What type are we?
-						element.Type = GeneralTextType
+						// An all capitals line with no dialogue is Action.
+						element.Type = ActionType
 						element.Name = typeName(element.Type)
 					}
 				}

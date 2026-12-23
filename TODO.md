@@ -5,8 +5,10 @@
 
 + [x] Transition follow by transition at end of script treats the second transition as action, see sample-05.fountain, noticed in HTML output
     + A: OK, the line begins with "!" so it should be "Action"
-+ [ ] sample-05.fountain has the character "DOG" line identified as "dialogue"
-+ [ ] sample-07.fountain (charade) has parenthiticals sprinkled in the dialogue, need to support this.  It meakes some dialog show up as Action in the JSON stream.
++ [x] sample-05.fountain has the character "DOG" line identified as "dialogue"
+    + Checked 2026-12-23: already reads as Character and Dialogue; a test keeps it so.
++ [x] sample-07.fountain (charade) has parenthiticals sprinkled in the dialogue, need to support this.  It meakes some dialog show up as Action in the JSON stream.
+    + Done 2026-12-23: a speech runs to the next blank line, so the second and later lines of dialogue are no longer Action, and parentheticals may wrap.
 
 
 + [x] Transitions are almost never recognised: `CUT TO:`, `> CUT TO:` and `DISSOLVE TO:` between blank lines come out as Action (found 2026-11-18 while testing osf's `FromFountain`)
@@ -22,12 +24,17 @@
     + Done 2026-12-23.
 + [x] Forcing markers (`!`, `@`, `~`, `.`, `>` and `<`) stay in `Element.Content` (by design, like the scene number); consumers have to strip them. **osf** strips them in `FromFountain` since 0.0.10 (`stripForcedMarker`). Decide whether fountain should offer one function for this (like `BoneyardText`) so **fdx**, **osf** and **scripttool** share the rules.
     + Done 2026-12-23: `Element.PlainContent()`, used by **fdx** and **osf**. **scripttool** has not been checked for its own stripping.
-+ [ ] Title page values keep the whitespace after the key and the indentation of multi-line values (`" TITLE"`, `"\n\tContact\n\tinformation\n\n"`); **osf** trims them in `FromFountain` since 0.0.10 (`titleLines`). Decide whether `Parse` should return clean values.
++ [x] Title page values keep the whitespace after the key and the indentation of multi-line values (`" TITLE"`, `"\n\tContact\n\tinformation\n\n"`); **osf** trims them in `FromFountain` since 0.0.10 (`titleLines`). Decide whether `Parse` should return clean values.
+    + Done 2026-12-23: `Parse` returns trimmed values and `String()` writes `Key: value`, or indented lines under the key.
 + [x] The title page did not end at a blank line, so opening action (or a whole script with no title page) was read as title page text (fixed 2026-12-23). It now ends at a blank line unless the next text is indented or a known title key.
 + [x] An element reclassified as General Text kept the Name `Character` in `fountain2json` output (fixed 2026-12-23).
-+ [ ] A lone all-caps line with a blank line after it (`INSERT - WALLET`) becomes General Text; fountain.io reads it as Action.
-+ [ ] `FADE OUT.` comes out as General Text.
-+ [ ] **fountain2html** still shows the `!`, `@`, `~` and `.` forcing markers; use `PlainContent()`.
++ [x] A lone all-caps line with a blank line after it (`INSERT - WALLET`) becomes General Text; fountain.io reads it as Action.
+    + Done 2026-12-23: it is Action.
++ [x] `FADE OUT.` comes out as General Text.
+    + Done 2026-12-23: it is Action, as fountain.io reads it. Write `> FADE OUT.` for a Transition.
++ [x] **fountain2html** still shows the `!`, `@`, `~` and `.` forcing markers; use `PlainContent()`.
+    + Done 2026-12-23.
++ [ ] A line of two spaces inside a speech should keep the speech going (fountain.io); it ends it.
 
 ## Next (v0.1.0)
 

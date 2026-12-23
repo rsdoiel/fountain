@@ -59,11 +59,11 @@ func TestTitlePageEndsAtBlankLine(t *testing.T) {
 		{"transition opens the script", "CUT TO:\n\nEXT. B - DAY\n",
 			nil, []string{"Transition|CUT TO:", "Scene Heading|EXT. B - DAY"}},
 		{"multi-line value", "Title: X\nContact:\n\tA\n\t12: B\n\nShe waits.\n",
-			[]string{"Title=X", "Contact=A\n\t12: B"}, []string{"Action|She waits."}},
+			[]string{"Title=X", "Contact=A\n12: B"}, []string{"Action|She waits."}},
 		{"dash in a value", "Title: Big Fish - A Story\nAuthor: A\n\nShe waits.\n",
 			[]string{"Title=Big Fish - A Story", "Author=A"}, []string{"Action|She waits."}},
 		{"blank lines inside the title page", "Title: X\n\n\nAuthor: Written by\n\n      A. Writer\n\nDate: 1962\n\n===\n",
-			[]string{"Title=X", "Author=Written by\n\n      A. Writer", "Date=1962"}, []string{"Page Feed|==="}},
+			[]string{"Title=X", "Author=Written by\n\nA. Writer", "Date=1962"}, []string{"Page Feed|==="}},
 		{"colon in action after title", "Title: X\n\nShe says one thing: no.\n",
 			[]string{"Title=X"}, []string{"Action|She says one thing: no."}},
 	}
@@ -157,6 +157,77 @@ func TestElementNameMatchesType(t *testing.T) {
 	for _, e := range doc.Elements {
 		if e.Name != e.TypeName() {
 			t.Errorf("%q: Name %q, type %q", e.Content, e.Name, e.TypeName())
+		}
+	}
+}
+
+// TestSpeechRunsToBlankLine: everything after a character name is dialogue
+// or parenthetical until a blank line, including parentheticals that wrap.
+func TestSpeechRunsToBlankLine(t *testing.T) {
+	src := "REGGIE\nGoodbye, Sylvie,\nand thanks.\n(She turns toward the\nhouse)\nI want\nto get IN:\n(beat)\nNow.\n\nHe leaves.\n"
+	_, body := nonEmpty(t, src)
+	check(t, "speech", body, []string{
+		"Character|REGGIE",
+		"Dialogue|Goodbye, Sylvie,\nand thanks.",
+		"Parenthetical|(She turns toward the\nhouse)",
+		"Dialogue|I want\nto get IN:",
+		"Parenthetical|(beat)",
+		"Dialogue|Now.",
+		"Action|He leaves.",
+	})
+}
+
+func TestAllCapsWithoutDialogueIsAction(t *testing.T) {
+	for _, line := range []string{"INSERT - WALLET", "FADE OUT."} {
+		_, body := nonEmpty(t, "INT. A - DAY\n\n"+line+"\n\nShe waits.\n")
+		check(t, line, body, []string{"Scene Heading|INT. A - DAY", "Action|" + line, "Action|She waits."})
+	}
+}
+
+// TestSampleDog keeps the reported DOG speech from sample-05 reading as a
+// character with dialogue.
+func TestSampleDog(t *testing.T) {
+	_, body := nonEmpty(t, "Small DOG approaches.\n\nDOG\nIt's not the watch.\n")
+	check(t, "DOG", body, []string{"Action|Small DOG approaches.", "Character|DOG", "Dialogue|It's not the watch."})
+}
+
+func TestTitlePageValuesAreClean(t *testing.T) {
+	src := "Title: Big Fish\nContact:\n\tACME\n\t12 Main St\nAuthor: Written by\n\n      A. Writer\n\nShe waits.\n"
+	doc, err := Parse([]byte(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, e := range doc.TitlePage {
+		got = append(got, e.Name+"="+e.Content)
+	}
+	want := []string{"Title=Big Fish", "Contact=ACME\n12 Main St", "Author=Written by\n\nA. Writer"}
+	check(t, "values", got, want)
+
+	back, err := Parse([]byte(doc.String()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got = nil
+	for _, e := range back.TitlePage {
+		got = append(got, e.Name+"="+e.Content)
+	}
+	check(t, "round trip of "+doc.String(), got, want)
+}
+
+func TestHTMLHasNoForcingMarkers(t *testing.T) {
+	doc, err := Parse([]byte("!BANG\n\n.ROAD\n\n@McCLANE\nYippee.\n\n~La la\n\n> CUT TO:\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := doc.ToHTML()
+	for _, want := range []string{
+		`<div class="action">BANG</div>`, `<div class="scene-heading">ROAD</div>`,
+		`<div class="character">MCCLANE</div>`, `<div class="lyric">La la</div>`,
+		`<div class="transition right-align">CUT TO:</div>`,
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %s in %s", want, got)
 		}
 	}
 }

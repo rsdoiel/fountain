@@ -1257,12 +1257,16 @@ func (doc *Fountain) ToJSON() ([]byte, error) {
 
 // ToYAML renders a Fountain type document into a YAML serialized data structure.
 func (doc *Fountain) ToYAML() ([]byte, error) {
-	src := []byte{}
-	buf := bytes.NewBuffer(src)
+	buf := new(bytes.Buffer)
 	encoder := yaml.NewEncoder(buf)
 	encoder.SetIndent(2)
-	err := encoder.Encode(doc)
-	return src, err
+	if err := encoder.Encode(doc); err != nil {
+		return nil, err
+	}
+	if err := encoder.Close(); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
 }
 
 // Run takes a byte split and returns an HTML fragment appropriate

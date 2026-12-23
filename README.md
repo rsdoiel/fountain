@@ -65,7 +65,7 @@ make check    # gofmt -l and go vet; rewrites nothing
 
 **1.0.6.** The title page, transitions, scene headings and speeches are read as [Fountain](https://fountain.io/syntax) describes them, so some scripts parse differently than before: a heading that does not open with INT, EXT, EST or I/E needs a leading `.`. HTML output hides boneyard text. See [CHANGES.md](CHANGES.md). Go 1.27.5 or later is required.
 
-**1.0.3.** Boneyards are parsed as `BoneyardType` elements. A one-line boneyard used to read as Action, and the lines of a multi-line one as Character, Dialogue and Action. Scene headings carry their number in `Element.SceneNumber`, the JSON output has `scene_number`, and `BoneyardText` is new. Go 1.26.4 or later is required. These were added for the [knowledge](https://github.com/rsdoiel/knowledge) module, which reads Fountain scenes and keeps story metadata in one-line boneyards.
+**1.0.3.** Boneyards are parsed as `BoneyardType` elements. A one-line boneyard used to read as Action, and the lines of a multi-line one as Character, Dialogue and Action. Scene headings carry their number in `Element.SceneNumber`, the JSON output has `scene_number`, and `BoneyardText` is new. Go 1.26.4 or later is required.
 
 ## Known limitations
 
@@ -74,7 +74,6 @@ The parser is line based. The open items are in [TODO.md](https://github.com/rsd
 ## Related
 
 - [fdx](https://github.com/rsdoiel/fdx), [osf](https://github.com/rsdoiel/osf) and [scripttool](https://github.com/rsdoiel/scripttool) convert between Fountain, Final Draft, Open Screenplay Format and FadeIn.
-- [knowledge](https://github.com/rsdoiel/knowledge) ingests Fountain files as documents, one section per scene.
 
 ## Reference materials
 
